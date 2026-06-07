@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数独 · 残局</title>
+<style>
+  :root{
+    --paper:#F4F1EA; --surface:#FBF9F4; --ink:#2A2723; --ink-mid:#5A534A;
+    --ink-soft:#9A9183; --clay:#B26A4C; --clay-deep:#9A5538; --line:#E7E1D4;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh; padding:32px 26px; line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .card{ width:100%; max-width:360px; text-align:center; }
+
+  /* logo: nine tiles, one clay */
+  .logo{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; width:78px; margin:0 auto 26px; }
+  .logo i{ aspect-ratio:1; border-radius:7px; background:#E7E0D1; }
+  .logo i:nth-child(1){background:#E9E2D3}.logo i:nth-child(2){background:#E4DDCD}
+  .logo i:nth-child(5){background:#ECE6DA}.logo i:nth-child(9){background:var(--clay);opacity:.85}
+
+  .word{ font-family:"Georgia",serif; font-size:30px; letter-spacing:-.5px; }
+  .word b{font-weight:500}.word span{color:var(--clay)}
+  h1{ font-family:"Songti SC","Georgia",serif; font-weight:500; font-size:27px; margin-top:22px; letter-spacing:.5px; }
+  .sub{ color:var(--ink-mid); font-size:14.5px; margin-top:12px; }
+
+  .btn{
+    display:block; width:100%; margin-top:30px; padding:16px;
+    background:var(--ink); color:var(--paper); border:none; border-radius:14px;
+    font-size:14px; letter-spacing:2px; font-weight:500; cursor:pointer;
+    text-decoration:none; text-transform:uppercase;
+    font-family:"SF Mono",ui-monospace,monospace;
+  }
+  .hint{ color:var(--ink-soft); font-size:12.5px; margin-top:16px; }
+  .store{ display:inline-block; margin-top:22px; color:var(--ink-soft); font-size:12.5px;
+    border-bottom:1px solid var(--line); padding-bottom:2px; text-decoration:none; }
+
+  /* WeChat / in-app browser guide overlay */
+  .veil{ position:fixed; inset:0; background:rgba(20,16,12,.86); display:none; z-index:10; color:#fff; }
+  .veil.show{display:block}
+  .veil .arrow{ position:absolute; top:12px; right:16px; width:56px; height:56px; }
+  .veil .guide{ position:absolute; top:92px; left:26px; right:26px; text-align:center; }
+  .veil .big{ font-family:"Songti SC",serif; font-size:23px; line-height:1.5; }
+  .veil .small{ font-size:15px; color:rgba(255,255,255,.8); margin-top:14px; line-height:1.75; }
+  .veil .note{ font-size:13px; color:rgba(255,255,255,.5); margin-top:40px; line-height:1.7; }
+  .veil em{ color:#F0C9A0; font-style:normal; font-weight:600; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="word"><b>sudoku</b><span>.</span></div>
+    <h1>一局数独残局</h1>
+    <p class="sub" id="sub">有人把卡住的残局分享给你<br>点下面打开，从他停下的地方接着解。</p>
+    <a class="btn" id="open" href="#">在「数独」中打开</a>
+    <p class="hint" id="hint">没有自动跳转？点上方按钮即可。</p>
+    <br><a class="store" id="store" href="#">还没有这个 App？前往 App Store ↗</a>
+  </div>
+
+  <!-- shown only inside WeChat / QQ in-app browsers -->
+  <div class="veil" id="veil">
+    <svg class="arrow" viewBox="0 0 64 64" fill="none" stroke="#F0C9A0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 50 C 14 28, 30 14, 50 13"/>
+      <path d="M40 11 L 52 12 L 50 24"/>
+    </svg>
+    <div class="guide">
+      <div class="big">点右上角的 <em>···</em></div>
+      <div class="small">选择「<em>在默认浏览器打开</em>」<br>就会自动跳进「数独」App</div>
+      <div class="note">微信内无法直接唤起 App，这是系统限制<br>换个浏览器就好</div>
+    </div>
+  </div>
+
+<script>
+  // pull the endgame code from ?e=… or #…
+  function getCode(){
+    var m = location.search.match(/[?&]e=([A-Za-z0-9_\-]+)/);
+    if (m) return m[1];
+    var h = location.hash.replace(/^#/, '');
+    return /^[A-Za-z0-9_\-]+$/.test(h) ? h : '';
+  }
+  var code = getCode();
+  var appURL = code ? ('sudoku://e/' + code) : 'sudoku://';
+  document.getElementById('open').setAttribute('href', appURL);
+  // ← set this to your App Store link once published
+  document.getElementById('store').setAttribute('href', 'https://apps.apple.com/');
+
+  var ua = navigator.userAgent;
+  var inApp = /MicroMessenger|QQ\/|QQBrowser|WeiBo|DingTalk|Lark/i.test(ua);
+
+  if (!code){
+    document.getElementById('sub').innerHTML = '这是「数独」的残局分享页。<br>从 App 里分享一局残局，链接就会带你回来。';
+  }
+
+  if (inApp){
+    document.getElementById('veil').classList.add('show');
+  } else {
+    // real browser: try to bounce straight into the app
+    if (code) setTimeout(function(){ location.href = appURL; }, 350);
+  }
+</script>
+</body>
+</html>

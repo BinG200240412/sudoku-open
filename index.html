@@ -60,20 +60,20 @@
     <h1>一局数独残局</h1>
     <p class="sub" id="sub">有人把卡住的残局分享给你<br>点下面打开，从他停下的地方接着解。</p>
     <a class="btn" id="open" href="#">在「数独」中打开</a>
-    <p class="hint" id="hint">没有自动跳转？点上方按钮即可。</p>
+    <p class="hint" id="hint">在微信里打不开？点右上角 ··· → 在默认浏览器打开。</p>
     <br><a class="store" id="store" href="#">还没有这个 App？前往 App Store ↗</a>
   </div>
 
-  <!-- shown only inside WeChat / QQ in-app browsers -->
+  <!-- guide overlay: shown in WeChat/in-app browsers, and as a fallback if the jump didn't fire -->
   <div class="veil" id="veil">
     <svg class="arrow" viewBox="0 0 64 64" fill="none" stroke="#F0C9A0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14 50 C 14 28, 30 14, 50 13"/>
       <path d="M40 11 L 52 12 L 50 24"/>
     </svg>
     <div class="guide">
-      <div class="big">点右上角的 <em>···</em></div>
-      <div class="small">选择「<em>在默认浏览器打开</em>」<br>就会自动跳进「数独」App</div>
-      <div class="note">微信内无法直接唤起 App，这是系统限制<br>换个浏览器就好</div>
+      <div class="big">先点右上角的 <em>···</em></div>
+      <div class="small">再选「<em>在默认浏览器打开</em>」<br>页面就会自动跳进「数独」App</div>
+      <div class="note">微信里不能直接打开别的 App，这是它的限制<br>—— 换个浏览器就好，残局不会丢</div>
     </div>
   </div>
 
@@ -92,17 +92,22 @@
   document.getElementById('store').setAttribute('href', 'https://apps.apple.com/');
 
   var ua = navigator.userAgent;
-  var inApp = /MicroMessenger|QQ\/|QQBrowser|WeiBo|DingTalk|Lark/i.test(ua);
+  var inApp = /MicroMessenger|QQ\/|QQBrowser|WeiBo|Weibo|DingTalk|Lark|WeWork|wxwork|MQQBrowser|Quark|UCBrowser/i.test(ua);
+  var veil = document.getElementById('veil');
 
   if (!code){
     document.getElementById('sub').innerHTML = '这是「数独」的残局分享页。<br>从 App 里分享一局残局，链接就会带你回来。';
   }
 
   if (inApp){
-    document.getElementById('veil').classList.add('show');
-  } else {
-    // real browser: try to bounce straight into the app
-    if (code) setTimeout(function(){ location.href = appURL; }, 350);
+    // in-app browser (WeChat etc.) can't open another app — guide them out
+    veil.classList.add('show');
+  } else if (code){
+    // real browser: try to bounce straight into the app…
+    setTimeout(function(){ location.href = appURL; }, 350);
+    // …and if we're still sitting here a moment later, the jump didn't fire —
+    // surface the same "··· → open in browser" guide as a safety net.
+    setTimeout(function(){ if (!document.hidden) veil.classList.add('show'); }, 1800);
   }
 </script>
 </body>
